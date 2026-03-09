@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Olympic Way Interchange – Brent 035C Network Impact Explorer</title>
+<style>
+:root {
+  --bg:#0b1020; --panel:#111831; --muted:#92a0c0; --text:#eef3ff; --accent:#7dd3fc;
+  --accent2:#fbbf24; --good:#34d399; --warn:#f59e0b; --bad:#f87171; --line:#2a365f;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  background: linear-gradient(180deg,#0b1020 0%, #10172d 100%); color: var(--text);
+}
+.wrap { max-width: 1380px; margin: 0 auto; padding: 24px; }
+h1,h2,h3,p { margin-top:0; }
+.hero {
+  display:grid; grid-template-columns: 1.25fr 0.75fr; gap:18px; align-items:stretch;
+}
+.card {
+  background: rgba(17,24,49,.92); border:1px solid rgba(255,255,255,.08);
+  border-radius:20px; padding:18px; box-shadow: 0 12px 40px rgba(0,0,0,.24);
+}
+.kpis { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:14px;}
+.kpi { background:#0f1730; border:1px solid rgba(255,255,255,.06); border-radius:16px; padding:14px;}
+.kpi .label { font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--muted);}
+.kpi .value { font-size:28px; font-weight:800; margin-top:6px; }
+.kpi .sub { font-size:13px; color:var(--muted); }
+.controls { display:flex; gap:10px; flex-wrap:wrap; margin:14px 0 10px; }
+button {
+  background:#1b2750; color:var(--text); border:1px solid rgba(255,255,255,.08);
+  border-radius:999px; padding:10px 14px; cursor:pointer; font-weight:700;
+}
+button.active { background:linear-gradient(90deg,#2563eb,#06b6d4); }
+small, .muted { color: var(--muted); }
+.grid2 { display:grid; grid-template-columns: 1fr 1fr; gap:18px; margin-top:18px; }
+svg { width:100%; height:640px; background: radial-gradient(circle at 20% 20%, rgba(255,255,255,.05), rgba(255,255,255,.01)); border-radius:18px; }
+.legend { display:flex; gap:16px; flex-wrap:wrap; margin-top:8px; font-size:13px; color:var(--muted);}
+.legend span::before { content:""; display:inline-block; width:12px; height:12px; border-radius:999px; margin-right:8px; vertical-align:middle; }
+.legend .existing::before { background:#94a3b8; }
+.legend .proposed::before { background:#fbbf24; }
+.legend .newnode::before { background:#22c55e; }
+.metric-list { display:grid; gap:10px; }
+.metric-row { display:grid; grid-template-columns: 180px 1fr auto; gap:12px; align-items:center; }
+.barwrap { background:#0b1228; border-radius:999px; height:12px; overflow:hidden; border:1px solid rgba(255,255,255,.06); }
+.bar { height:100%; border-radius:999px; background:linear-gradient(90deg,#38bdf8,#34d399); }
+.table { width:100%; border-collapse:collapse; font-size:14px; }
+.table th,.table td { padding:10px 8px; border-bottom:1px solid rgba(255,255,255,.07); text-align:left; }
+.badge { display:inline-block; padding:4px 8px; border-radius:999px; font-size:12px; font-weight:700; background:#16224a; }
+.note { font-size:14px; color:var(--muted); line-height:1.5; }
+.callout { border-left: 4px solid var(--accent2); padding-left:12px; color:#dbe7ff; }
+.footer { margin-top:18px; font-size:12px; color:var(--muted); }
+@media (max-width: 980px) {
+  .hero,.grid2 { grid-template-columns:1fr; }
+  svg { height:520px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="card">
+      <div class="badge">Interactive network demo</div>
+      <h1 style="margin-top:10px;">Olympic Way Interchange</h1>
+      <p class="callout">A branded name for the Brent 035C proposal: it fits the Wembley Stadium / Olympic Way location and signals that the station is doing more than adding a stop — it acts as a local interchange that stitches Bakerloo access into the Wembley Park corridor.</p>
+      <p class="note">The visualisation compares the local network before and after the proposed station is inserted. The network is constructed from the station and edge datasets used in our modelling framework, with the Brent 035C node added at approximately 51.5560, -0.2795.</p>
+      <div class="controls">
+<div id="efficiencyBox" style="margin-top:10px;padding:10px;border-radius:10px;background:#0f1730;border:1px solid rgba(255,255,255,.08);font-weight:600">
+Network Efficiency: <span id="effBefore">0.842</span> → <span id="effAfter">0.852</span>
+<span id="effGain" style="color:#34d399;margin-left:6px;">(+1.19%)</span>
+</div>
+
+        <button id="btnBefore" class="active" onclick="setMode('before')">Before insertion</button>
+        <button id="btnAfter" onclick="setMode('after')">After insertion</button>
+        <button onclick="resetView()">Reset labels</button>
+      </div>
+      <svg id="network" viewBox="0 0 900 640" aria-label="Local network graph"></svg>
+      <div class="legend">
+        <span class="existing">Existing edges</span>
+        <span class="proposed">Proposed links</span>
+        <span class="newnode">New station</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="badge">Why this candidate performs best</div>
+      <h2 style="margin-top:10px;">Post-addition effects</h2>
+      <div class="kpis">
+        <div class="kpi">
+          <div class="label">Stage 2 need score</div>
+          <div class="value">0.531</div>
+          <div class="sub">Highest among shortlisted LSOAs</div>
+        </div>
+        <div class="kpi">
+          <div class="label">MCDA score</div>
+          <div class="value">0.562</div>
+          <div class="sub">Highest final combined score</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Global efficiency gain</div>
+          <div class="value">+1.19%</div>
+          <div class="sub">Next-best candidate on efficiency: +0.89%</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Connections added</div>
+          <div class="value">3</div>
+          <div class="sub">Links to Wembley Park, Wembley Central and Stonebridge Park</div>
+        </div>
+      </div>
+      <h3 style="margin-top:18px;">Local centrality effects</h3>
+      <div class="metric-list" id="centralityList"></div>
+      <h3 style="margin-top:18px;">Why it beats the others</h3>
+      <p class="note">
+        Brent 035C is unusual because it combines the strongest underlying area-level need with the strongest network effect. In our analysis, Brent 035C emerges as the top Stage 2 location, produces the largest simulated gain in global network efficiency, and remains rank 1 under Monte Carlo weight perturbations. That means it is not winning just because of one scoring choice — it wins under both the need model and the graph model. 
+      </p>
+      <p class="note">
+        Several alternatives show large path savings or many improved OD pairs, but they are often more peripheral add-ons or weaker in need score. Brent's edge comes from creating a new interchange geometry near Wembley rather than merely extending service at the margin.
+      </p>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="badge">Shortlisted candidate comparison</div>
+      <h2 style="margin-top:10px;">MCDA ranking snapshot</h2>
+      <table class="table" id="rankingTable">
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>LSOA</th>
+            <th>Need</th>
+            <th>MCDA</th>
+            <th>ΔE %</th>
+            <th>Links</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <div class="footer">Data source: your uploaded station_impact_results.csv and Brent local centrality change table.</div>
+    </div>
+    
+</div>
+
+<script>
+const nodes = [{"id": "Finchley Road Underground Station", "label": "Finchley Road", "lat": 51.546825, "lon": -0.179845, "lines": "['jubilee', 'metropolitan']", "type": "existing"}, {"id": "Harlesden Underground Station", "label": "Harlesden", "lat": 51.53631, "lon": -0.257883, "lines": "['bakerloo']", "type": "existing"}, {"id": "Kingsbury Underground Station", "label": "Kingsbury", "lat": 51.584845, "lon": -0.27879, "lines": "['jubilee']", "type": "existing"}, {"id": "Neasden Underground Station", "label": "Neasden", "lat": 51.553986, "lon": -0.249837, "lines": "['jubilee']", "type": "existing"}, {"id": "North Wembley Underground Station", "label": "North Wembley", "lat": 51.562551, "lon": -0.304, "lines": "['bakerloo']", "type": "existing"}, {"id": "Preston Road Underground Station", "label": "Preston Road", "lat": 51.571972, "lon": -0.295107, "lines": "['metropolitan']", "type": "existing"}, {"id": "Stonebridge Park Underground Station", "label": "Stonebridge Park", "lat": 51.543959, "lon": -0.275892, "lines": "['bakerloo']", "type": "existing"}, {"id": "Wembley Central Underground Station", "label": "Wembley Central", "lat": 51.552304, "lon": -0.296852, "lines": "['bakerloo']", "type": "existing"}, {"id": "Wembley Park Underground Station", "label": "Wembley Park", "lat": 51.563198, "lon": -0.279262, "lines": "['jubilee', 'metropolitan']", "type": "existing"}, {"id": "Willesden Green Underground Station", "label": "Willesden Green", "lat": 51.549146, "lon": -0.221537, "lines": "['jubilee', 'metropolitan']", "type": "existing"}, {"id": "Olympic Way Interchange", "label": "Olympic Way Interchange", "lat": 51.556, "lon": -0.2795, "lines": "Bakerloo / Jubilee / Metropolitan interchange", "type": "proposed"}];
+const baseEdges = [{"source": "Harlesden Underground Station", "target": "Stonebridge Park Underground Station", "line": "bakerloo", "distance_km": 1.50819592023835, "status": "existing"}, {"source": "Stonebridge Park Underground Station", "target": "Wembley Central Underground Station", "line": "bakerloo", "distance_km": 1.7209273811168178, "status": "existing"}, {"source": "Wembley Central Underground Station", "target": "North Wembley Underground Station", "line": "bakerloo", "distance_km": 1.2419595245906514, "status": "existing"}, {"source": "Kingsbury Underground Station", "target": "Wembley Park Underground Station", "line": "jubilee", "distance_km": 2.407257584986165, "status": "existing"}, {"source": "Wembley Park Underground Station", "target": "Neasden Underground Station", "line": "jubilee", "distance_km": 2.277539673977866, "status": "existing"}, {"source": "Preston Road Underground Station", "target": "Wembley Park Underground Station", "line": "metropolitan", "distance_km": 1.4667114410277466, "status": "existing"}, {"source": "Wembley Park Underground Station", "target": "Willesden Green Underground Station", "line": "metropolitan", "distance_km": 4.285804787918909, "status": "existing"}, {"source": "Willesden Green Underground Station", "target": "Finchley Road Underground Station", "line": "metropolitan", "distance_km": 2.894429223624437, "status": "existing"}, {"source": "Wembley Park Underground Station", "target": "Finchley Road Underground Station", "line": "metropolitan", "distance_km": 7.110410046336086, "status": "existing"}];
+const proposedEdges = [{"source": "Olympic Way Interchange", "target": "Wembley Park Underground Station", "line": "jubilee+metropolitan", "distance_km": 0.56, "status": "proposed"}, {"source": "Olympic Way Interchange", "target": "Wembley Central Underground Station", "line": "bakerloo", "distance_km": 0.88, "status": "proposed"}, {"source": "Olympic Way Interchange", "target": "Stonebridge Park Underground Station", "line": "bakerloo", "distance_km": 1.1, "status": "proposed"}];
+const centralityChanges = [{"station_name": "Stonebridge Park Underground Station", "betweenness_before": 0.0276964718471658, "betweenness_after": 0.0385740888534184, "change": 0.0108776170062526}, {"station_name": "Wembley Park Underground Station", "betweenness_before": 0.1178044251408428, "betweenness_after": 0.1248454689138225, "change": 0.0070410437729796}, {"station_name": "Wembley Central Underground Station", "betweenness_before": 0.022220124004658, "betweenness_after": 0.0221585841040326, "change": -6.153990062537223e-05}];
+const ranking = [{"mcda_rank": 1, "lsoa_name": "Brent 035C", "need_score": 0.5312, "mcda": 0.5624036582538955, "dge": 1.1863498459768165, "bottleneck_relief": 0.0003782945605585, "imp_pairs": 5, "path_sav": 3.5253177373676365, "n_conn": 3}, {"mcda_rank": 2, "lsoa_name": "Tower Hamlets 034A", "need_score": 0.4912, "mcda": 0.4855501107264952, "dge": 0.2578327547551204, "bottleneck_relief": -0.012500600014031, "imp_pairs": 133, "path_sav": 89.36092728660502, "n_conn": 3}, {"mcda_rank": 3, "lsoa_name": "Camden 015D", "need_score": 0.4184, "mcda": 0.4818320891681618, "dge": 0.3902701282180215, "bottleneck_relief": 0.0001748612319198, "imp_pairs": 100, "path_sav": 75.98858530754141, "n_conn": 5}, {"mcda_rank": 4, "lsoa_name": "Lewisham 001A", "need_score": 0.4358, "mcda": 0.4551357284389805, "dge": 0.8886105682309655, "bottleneck_relief": 0.0067473226187091, "imp_pairs": 0, "path_sav": 0.0, "n_conn": 5}, {"mcda_rank": 5, "lsoa_name": "Lambeth 004G", "need_score": 0.4187, "mcda": 0.3837011854617693, "dge": 0.4003556232419285, "bottleneck_relief": 0.0004565381484965, "imp_pairs": 56, "path_sav": 66.8621882550638, "n_conn": 5}, {"mcda_rank": 6, "lsoa_name": "Waltham Forest 028C", "need_score": 0.4552, "mcda": 0.3743734880051171, "dge": 0.7175885248217022, "bottleneck_relief": -0.0024071771700331, "imp_pairs": 4, "path_sav": 6.897825501924046, "n_conn": 5}, {"mcda_rank": 7, "lsoa_name": "Hackney 007E", "need_score": 0.4349, "mcda": 0.3728490491531036, "dge": 0.6769006875021677, "bottleneck_relief": 0.0001748612319198, "imp_pairs": 20, "path_sav": 23.254489970420828, "n_conn": 5}, {"mcda_rank": 8, "lsoa_name": "Islington 001C", "need_score": 0.4116, "mcda": 0.3645734820631032, "dge": 0.6769006875021677, "bottleneck_relief": 0.0001748612319198, "imp_pairs": 20, "path_sav": 41.80930300791662, "n_conn": 5}, {"mcda_rank": 9, "lsoa_name": "Lambeth 011F", "need_score": 0.4108, "mcda": 0.3525556557926507, "dge": 0.3902681932683248, "bottleneck_relief": 0.0004565381484965, "imp_pairs": 45, "path_sav": 17.032468750583792, "n_conn": 5}];
+
+let mode = 'before';
+
+function project(nodes) {
+  const lons = nodes.map(d => d.lon), lats = nodes.map(d => d.lat);
+  const minLon = Math.min(...lons), maxLon = Math.max(...lons);
+  const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+  const pad = 80, width = 900, height = 640;
+  return nodes.map(d => {
+    const x = pad + (d.lon - minLon) / (maxLon - minLon) * (width - 2*pad);
+    const y = height - pad - (d.lat - minLat) / (maxLat - minLat) * (height - 2*pad);
+    return {...d, x, y};
+  });
+}
+
+function edgeNodeMap(projected) {
+  const m = {};
+  projected.forEach(d => m[d.id] = d);
+  return m;
+}
+
+function lineColor(line) {
+  const s = (line || '').toLowerCase();
+  if (s.includes('bakerloo')) return '#8b5a2b';
+  if (s.includes('jubilee')) return '#9ca3af';
+  if (s.includes('metropolitan')) return '#c026d3';
+  if (s.includes('victoria')) return '#3b82f6';
+  if (s.includes('northern')) return '#d1d5db';
+  return '#64748b';
+}
+
+function render() {
+  const svg = document.getElementById('network');
+  svg.innerHTML = '';
+  const projected = project(nodes);
+  const nodeMap = edgeNodeMap(projected);
+  const drawEdges = mode === 'before' ? baseEdges : baseEdges.concat(proposedEdges);
+
+  drawEdges.forEach(e => {
+    const a = nodeMap[e.source], b = nodeMap[e.target];
+    if (!a || !b) return;
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1', a.x); line.setAttribute('y1', a.y);
+    line.setAttribute('x2', b.x); line.setAttribute('y2', b.y);
+    line.setAttribute('stroke', e.status === 'proposed' ? '#fbbf24' : lineColor(e.line));
+    line.setAttribute('stroke-width', e.status === 'proposed' ? '6' : '3');
+    line.setAttribute('stroke-dasharray', e.status === 'proposed' ? '14 10' : '0');
+    line.setAttribute('stroke-linecap', 'round');
+    line.setAttribute('opacity', e.status === 'proposed' ? '0.95' : '0.8');
+    svg.appendChild(line);
+  });
+
+  projected.forEach(n => {
+    if (mode === 'before' && n.type === 'proposed') return;
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+
+    const circle = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    circle.setAttribute('cx', n.x); circle.setAttribute('cy', n.y);
+    circle.setAttribute('r', n.type === 'proposed' ? '11' : '8');
+    circle.setAttribute('fill', n.type === 'proposed' ? '#22c55e' : '#38bdf8');
+    circle.setAttribute('stroke', n.type === 'proposed' ? '#d9f99d' : '#dbeafe');
+    circle.setAttribute('stroke-width', '2');
+    g.appendChild(circle);
+
+    const label = document.createElementNS('http://www.w3.org/2000/svg','text');
+    label.setAttribute('x', n.x + 10); label.setAttribute('y', n.y - 10);
+    label.setAttribute('fill', '#eef3ff');
+    label.setAttribute('font-size', n.type === 'proposed' ? '18' : '15');
+    label.setAttribute('font-weight', n.type === 'proposed' ? '700' : '500');
+    label.textContent = n.label;
+    g.appendChild(label);
+
+    const title = document.createElementNS('http://www.w3.org/2000/svg','title');
+    title.textContent = `${n.label} | ${n.lines}`;
+    g.appendChild(title);
+
+    svg.appendChild(g);
+  });
+}
+
+function setMode(next) {
+  mode = next;
+  document.getElementById('btnBefore').classList.toggle('active', next === 'before');
+  document.getElementById('btnAfter').classList.toggle('active', next === 'after');
+  render();
+}
+
+function resetView() { render(); }
+
+function renderCentrality() {
+  const wrap = document.getElementById('centralityList');
+  const maxAbs = Math.max(...centralityChanges.map(d => Math.abs(d.change)));
+  wrap.innerHTML = '';
+  centralityChanges.forEach(d => {
+    const row = document.createElement('div');
+    row.className = 'metric-row';
+    const label = document.createElement('div');
+    label.textContent = d.station_name.replace(' Underground Station','');
+    const barwrap = document.createElement('div');
+    barwrap.className = 'barwrap';
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.style.width = `${Math.max(4, Math.abs(d.change) / maxAbs * 100)}%`;
+    bar.style.background = d.change >= 0
+      ? 'linear-gradient(90deg,#38bdf8,#34d399)'
+      : 'linear-gradient(90deg,#fb7185,#f97316)';
+    barwrap.appendChild(bar);
+    const val = document.createElement('div');
+    val.textContent = (d.change >= 0 ? '+' : '') + d.change.toFixed(5);
+    row.append(label, barwrap, val);
+    wrap.appendChild(row);
+  });
+}
+
+function renderTable() {
+  const tbody = document.querySelector('#rankingTable tbody');
+  tbody.innerHTML = '';
+  ranking.forEach(r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${r.mcda_rank}</td>
+      <td>${r.lsoa_name}</td>
+      <td>${Number(r.need_score).toFixed(3)}</td>
+      <td>${Number(r.mcda).toFixed(3)}</td>
+      <td>${Number(r.dge).toFixed(2)}</td>
+      <td>${r.n_conn}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+render();
+renderCentrality();
+renderTable();
+
+
+
+
+// ---- commuter flow simulation through paths ----
+function animateFlows(){
+
+  const svg = document.getElementById("network");
+
+  const flows_before = [
+    ["Stonebridge Park Underground Station","Wembley Central Underground Station","North Wembley Underground Station"],
+    ["Kingsbury Underground Station","Wembley Park Underground Station","Neasden Underground Station"]
+  ];
+
+  const flows_after = [
+    ["Stonebridge Park Underground Station","Olympic Way Interchange","Wembley Park Underground Station","Neasden Underground Station"],
+    ["Stonebridge Park Underground Station","Olympic Way Interchange","Wembley Central Underground Station","North Wembley Underground Station"]
+  ];
+
+  const flows = mode === "before" ? flows_before : flows_after;
+
+  const nodeLookup = {};
+  project(nodes).forEach(n=>{
+    nodeLookup[n.id] = {x:n.x, y:n.y};
+  });
+
+  flows.forEach(path=>{
+
+    const dot = document.createElementNS("http://www.w3.org/2000/svg","circle");
+    dot.setAttribute("r","3");
+    dot.setAttribute("fill","#fbbf24");
+    svg.appendChild(dot);
+
+    let segment = 0;
+    let t = 0;
+
+    function step(){
+
+      const a = nodeLookup[path[segment]];
+      const b = nodeLookup[path[segment+1]];
+
+      if(!a || !b) return;
+
+      const x = a.x + (b.x-a.x)*t;
+      const y = a.y + (b.y-a.y)*t;
+
+      dot.setAttribute("cx",x);
+      dot.setAttribute("cy",y);
+
+      t += 0.02;
+
+      if(t >= 1){
+        t = 0;
+        segment++;
+        if(segment >= path.length-1){
+          segment = 0;
+        }
+      }
+
+      requestAnimationFrame(step);
+    }
+
+    step();
+  });
+}
+
+// rerun flows whenever network is rendered
+const originalRender = render;
+render = function(){
+  originalRender();
+  animateFlows();
+};
+
+
+// ---- efficiency meter logic ----
+function updateEfficiency(){
+  const before = document.getElementById("effBefore");
+  const after = document.getElementById("effAfter");
+  const gain = document.getElementById("effGain");
+
+  if(mode === "before"){
+    before.style.fontWeight = "800";
+    after.style.fontWeight = "400";
+    gain.style.opacity = "0.3";
+  } else {
+    before.style.fontWeight = "400";
+    after.style.fontWeight = "800";
+    gain.style.opacity = "1";
+  }
+}
+
+// hook into existing setMode
+const oldSetMode = setMode;
+setMode = function(next){
+  oldSetMode(next);
+  updateEfficiency();
+};
+
+setTimeout(updateEfficiency,500);
+
+</script>
+</body>
+</html>
